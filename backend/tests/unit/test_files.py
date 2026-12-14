@@ -6,7 +6,14 @@ from fastapi import HTTPException, UploadFile
 
 from ebook.core.config import settings
 from ebook.storage import path, save, validate
-from ebook.worker.converters import ConversionError, archive
+from ebook.worker.converters import ConversionError, archive, execute
+
+
+@pytest.mark.parametrize("tool", ["ebook-convert", "ebook-meta"])
+async def test_missing_calibre(tool, monkeypatch, tmp_path):
+    monkeypatch.setenv("PATH", str(tmp_path))
+    with pytest.raises(ConversionError, match=rf"{tool}.*Calibre.*PATH"):
+        await execute(tool, "--version")
 
 
 def test_invalid(tmp_path, monkeypatch):

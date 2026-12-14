@@ -88,12 +88,17 @@ def inspect_file(file: Path, fmt):
 
 
 async def execute(*args):
-    process = await asyncio.create_subprocess_exec(
-        *args,
-        stdout=asyncio.subprocess.DEVNULL,
-        stderr=asyncio.subprocess.DEVNULL,
-        start_new_session=True,
-    )
+    try:
+        process = await asyncio.create_subprocess_exec(
+            *args,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except FileNotFoundError as exc:
+        raise ConversionError(
+            f"找不到 {args[0]}，请安装 Calibre 并检查 worker 的 PATH"
+        ) from exc
     try:
         await asyncio.wait_for(process.wait(), settings.conversion_timeout_seconds)
     finally:

@@ -125,7 +125,11 @@ async def once():
         elif isinstance(exc, OSError):
             reason = "无法访问文件或转换工具"
         log.warning(
-            "job_id=%s book_id=%s failure=%s", job.id, book.id, type(exc).__name__
+            "job_id=%s book_id=%s failure=%s reason=%s",
+            job.id,
+            book.id,
+            type(exc).__name__,
+            reason,
         )
         await finish(job, error=reason)
     return True
