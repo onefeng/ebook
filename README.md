@@ -43,5 +43,5 @@ uv run ebook-api
 ### 3. 开始阅读
 
 1. 登录 [网页管理端](http://127.0.0.1:8000/admin/)，填写书名并上传图书。状态变为“可阅读”后即可下载。
-2. [安装 Android 应用](docs/development.md)，在设置中填写服务根地址和 `EBOOK_READER_API_TOKEN` 的值。模拟器地址为 `http://10.0.2.2:8000`。
+2. [安装 Android 应用](docs/development.md)，在设置中填写服务根地址和 `EBOOK_READER_API_TOKEN` 的值。后端默认监听本机时，模拟器使用 `http://10.0.2.2:8000`。仅监听局域网 IP 时，模拟器和真机都使用该 IP。
 3. 在书架选择图书，下载后打开。清理下载缓存会保留阅读进度。

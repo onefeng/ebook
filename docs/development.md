@@ -51,12 +51,14 @@ uv run ebook-meta --version
 
 | 场景 | 配置 |
 | --- | --- |
-| Android 模拟器 | 在 `EBOOK_ALLOWED_HOSTS` 中追加 `10.0.2.2`，应用填写 `http://10.0.2.2:8000` |
-| 局域网真机 | 将 `EBOOK_HOST` 设为服务器局域网 IP，并将该 IP 加入 `EBOOK_ALLOWED_HOSTS`。应用填写服务器地址与端口 |
+| 后端监听 `127.0.0.1` | Android Studio 模拟器可通过 `http://10.0.2.2:8000` 访问开发机的回环地址。将 `10.0.2.2` 加入 `EBOOK_ALLOWED_HOSTS` |
+| 后端监听 `192.168.1.122` | 将 `192.168.1.122` 加入 `EBOOK_ALLOWED_HOSTS`。模拟器和同一局域网的真机均填写 `http://192.168.1.122:8000` |
 | 上传与转换 | `EBOOK_MAX_UPLOAD_MB` 默认 200，外部转换命令超时 `EBOOK_CONVERSION_TIMEOUT_SECONDS` 默认 300 秒 |
 | 文件存储 | API 和 worker 的 `EBOOK_DATA_DIR` 必须指向同一目录。相对路径基于进程工作目录 |
 
 调试版仅对 [白名单](../android-app/app/src/debug/res/xml/lan.xml) 内的地址允许明文 HTTP。更改白名单后重新构建。正式环境使用 [HTTPS](deployment.md)。
+
+`EBOOK_HOST` 决定 API 监听哪个本机地址，`EBOOK_ALLOWED_HOSTS` 只校验请求的 Host。仅监听局域网地址时，模拟器请直接使用该地址。可先在设备浏览器打开 `http://192.168.1.122:8000/api/v1/health/ready`，确认返回 `{"ok":true}`。应用设置中只填服务根地址和阅读令牌。
 
 ## Android 构建
 
