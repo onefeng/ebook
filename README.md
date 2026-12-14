@@ -13,7 +13,9 @@
 
 ## 快速上手
 
-准备 Python 3.14+、uv、PostgreSQL 和 Calibre，创建空数据库并授予应用账号建表权限。确保能运行 `ebook-convert` 和 `ebook-meta`。
+准备 Python 3.14+、uv 和 PostgreSQL，创建空数据库并授予应用账号建表权限。
+
+在运行 worker 的机器上[安装并验证 Calibre](docs/development.md#calibre)。它负责电子书格式转换和封面提取，`uv sync` 不会安装它。
 
 ### 1. 初始化后端
 

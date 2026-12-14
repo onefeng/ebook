@@ -4,6 +4,14 @@
 
 ## systemd 与 HTTPS
 
+服务模板启用了 `ProtectHome=true`，worker 无法使用个人主目录中的 Calibre。请将 Calibre 安装到系统路径。在 Debian 或 Ubuntu 上可用以下命令安装并以服务账号验证。先创建下文的 `ebook` 账号。
+
+```bash
+sudo apt install calibre
+sudo -u ebook env PATH=/usr/local/bin:/usr/bin:/bin ebook-convert --version
+sudo -u ebook env PATH=/usr/local/bin:/usr/bin:/bin ebook-meta --version
+```
+
 1. 将仓库放在 /opt/ebook，创建无特权的 ebook 系统账号及其可写目录 /var/lib/ebook。在 `/opt/ebook/backend` 运行 `uv sync --locked --no-dev`。Python 解释器及 Calibre 要位于服务账号可访问的系统路径。
 2. 参考 [配置示例](../backend/.env.example) 创建 /etc/ebook.env，仅允许 root 和 ebook 服务账号读取。使用独立生产数据库、管理员密码及两个随机密钥。设 EBOOK_ENV=production、EBOOK_DATA_DIR=/var/lib/ebook/data、EBOOK_ALLOWED_HOSTS=books.home.arpa,127.0.0.1。API 和 worker 共享这个目录。默认监听 127.0.0.1。
 3. 在 backend 下以服务账号加载生产环境变量，执行 .venv/bin/alembic upgrade head，首次运行再执行 .venv/bin/ebook-admin create。复制 [服务模板](../deploy/ebook@.service) 到 /etc/systemd/system/ 后执行以下命令。

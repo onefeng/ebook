@@ -2,6 +2,49 @@
 
 [返回首页](../README.md)
 
+## Calibre
+
+Calibre 是一套电子书管理工具。worker 调用 `ebook-convert` 将 TXT、MOBI、AZW3 和 DOCX 转成 EPUB，调用 `ebook-meta` 尝试提取封面。无需打开图形界面，Android 端也无需安装。
+
+### 本地安装
+
+以下命令使用 [Calibre 9.20.0 官方发布包](https://github.com/kovidgoyal/calibre/releases/tag/v9.20.0)，适用于 Linux x86_64。其他平台请从 [Calibre 下载页](https://calibre-ebook.com/download) 选择对应版本。若两个命令已可用，直接跳到验证步骤。
+
+在运行 worker 的用户下执行。命令先校验下载包，再解压到用户目录并创建两个命令链接。若目标目录或链接已存在，先检查已有安装。
+
+```bash
+(
+  set -eu
+  archive=$(mktemp)
+  trap 'rm -f "$archive"' EXIT
+  curl -fL https://github.com/kovidgoyal/calibre/releases/download/v9.20.0/calibre-9.20.0-x86_64.txz -o "$archive"
+  echo "7627722d7357a35fa5bf5524ea5f9ae2f11a08b46a9ec58d3120aa6412fa700e  $archive" | sha256sum -c -
+  dest="$HOME/.local/opt/ebook-calibre-9.20.0"
+  mkdir -p "$HOME/.local/opt" "$HOME/.local/bin"
+  mkdir "$dest"
+  tar -xJf "$archive" -C "$dest"
+  ln -s "$dest/ebook-convert" "$HOME/.local/bin/ebook-convert"
+  ln -s "$dest/ebook-meta" "$HOME/.local/bin/ebook-meta"
+)
+```
+
+如果终端找不到上述命令，将下面这行加入 `~/.zshrc` 或 `~/.bashrc`，并在当前终端执行一次。
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+### 验证与排错
+
+进入 `backend/`，在启动 worker 的同一终端检查两个命令。两条命令都应输出版本号。
+
+```bash
+uv run ebook-convert --version
+uv run ebook-meta --version
+```
+
+如果导入 TXT 时提示找不到 `ebook-convert`，修正 PATH 后重启 `uv run ebook-worker`。已标记失败的图书可在管理页点击“重试”，无需重新上传。用 systemd 运行时请按[部署说明](deployment.md)检查服务账号的环境。
+
 ## 本地配置
 
 按 [快速上手](../README.md) 启动后端。完整变量见 [配置示例](../backend/.env.example)。修改配置后重启 API 和 worker。
