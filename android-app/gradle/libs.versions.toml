@@ -1,0 +1,21 @@
+[versions]
+kotlin = "2.3.20"
+hilt = "2.61"
+readium = "3.4.0"
+room = "2.8.4"
+
+[plugins]
+android = { id = "com.android.application", version = "9.2.1" }
+compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version = "2.3.9" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+
+[libraries]
+hilt = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
+compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
+room = { module = "androidx.room:room-ktx", version.ref = "room" }
+processor = { module = "androidx.room:room-compiler", version.ref = "room" }
+navigator = { module = "org.readium.kotlin-toolkit:readium-navigator", version.ref = "readium" }
+streamer = { module = "org.readium.kotlin-toolkit:readium-streamer", version.ref = "readium" }
+pdf = { module = "org.readium.kotlin-toolkit:readium-adapter-pdfium", version.ref = "readium" }

@@ -15,7 +15,7 @@ MIMES = {
     "txt": "text/plain",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "mobi": "application/x-mobipocket-ebook",
-    "azw3": "application/vnd.amazon.ebook",
+    "azw3": "application/vnd.amazon.mobi8-ebook",
 }
 
 
@@ -48,8 +48,9 @@ def validate(head: bytes, ext: str, mime: str):
         types.update(
             [
                 "application/x-mobipocket-ebook",
-                "application/vnd.amazon.ebook",
+                "application/vnd.amazon.mobi8-ebook",
                 "application/x-mobi8-ebook",
+                "application/vnd.amazon.ebook",
             ]
         )
     if ext in ("epub", "docx"):

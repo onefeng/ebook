@@ -1,0 +1,84 @@
+package lan.ebook
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import org.junit.*
+import org.readium.r2.navigator.VisualNavigator
+
+/** Requires an isolated server seeded with all six formats. */
+class LiveTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun offline() {
+        Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("offline") == "true")
+        val repo = (ui.activity.application as LibraryApp).repository
+        val rows = runBlocking { repo.books.first() }
+        Assert.assertEquals(6, rows.size)
+        for (b in rows.filter { it.format == "pdf" || it.title.endsWith("epub") }) {
+            Assert.assertTrue(b.downloaded)
+            Assert.assertNotNull(b.locator)
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(b.title))
+            ui.onNodeWithText(b.title).performClick()
+            ui.onNodeWithText("继续阅读").performClick()
+            ui.waitUntil(10000) {
+                ui.activity.supportFragmentManager.findFragmentByTag("reader") is VisualNavigator
+            }
+            Thread.sleep(1300)
+            ui.onNodeWithText("下页").performClick()
+            Thread.sleep(1000)
+            ui.onNodeWithText("返回").performClick()
+            ui.onNodeWithText("返回书架").performClick()
+            Assert.assertTrue(runBlocking { repo.books.first().single { it.id == b.id }.dirty })
+        }
+    }
+
+    @Test
+    fun allFormats() {
+        val args = InstrumentationRegistry.getArguments()
+        val address = args.getString("address")
+        val token = args.getString("token")
+        Assume.assumeTrue(address != null && token != null)
+        val repo = (ui.activity.application as LibraryApp).repository
+        val volumes = runBlocking {
+            repo.configure(Options(address!!, token!!))
+            repo.refresh()
+            repo.books.first().also { items ->
+                Assert.assertEquals(6, items.size)
+                items.forEach { repo.download(it) }
+            }
+        }
+        for (book in volumes) {
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(book.title))
+            ui.onNodeWithText(book.title).performClick()
+            ui.waitUntil(5000) {
+                ui.onAllNodesWithText("阅读", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            ui.onNodeWithText(if (book.locator == null) "开始阅读" else "继续阅读").performClick()
+            ui.waitUntil(15000) {
+                ui.activity.supportFragmentManager.findFragmentByTag("reader") is VisualNavigator
+            }
+            Thread.sleep(1800)
+            if (book.format == "pdf") ui.onNodeWithText("排版").assertDoesNotExist()
+            else {
+                ui.onNodeWithText("排版").performClick()
+                ui.onNodeWithText("护眼").performClick()
+                ui.onNodeWithText("衬线").performClick()
+                ui.onNodeWithText("完成").performClick()
+            }
+            ui.onNodeWithText("下页").performClick()
+            Thread.sleep(900)
+            ui.onNodeWithText("返回").performClick()
+            ui.onNodeWithText("返回书架").performClick()
+            runBlocking {
+                repo.flush()
+                val saved = connect(address!!, token!!).progress(book.id)
+                Assert.assertNotNull(book.title, saved)
+                Assert.assertTrue(saved!!.locator.containsKey("href"))
+            }
+        }
+    }
+}
