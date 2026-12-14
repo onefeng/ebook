@@ -38,6 +38,7 @@ data class Options(
     val font: Int = 0,
     val size: Int = 100,
     val palette: Int = 0,
+    val leading: Int = 130,
 )
 
 private val addressKey = stringPreferencesKey("address")
@@ -45,6 +46,7 @@ private val tokenKey = stringPreferencesKey("token")
 private val fontKey = intPreferencesKey("font")
 private val sizeKey = intPreferencesKey("size")
 private val paletteKey = intPreferencesKey("palette")
+private val leadingKey = intPreferencesKey("leading")
 
 fun Position.timestamp() = Instant.parse(requireNotNull(updated_at)).toEpochMilli()
 
@@ -86,6 +88,7 @@ class Repository @Inject constructor(@param:ApplicationContext private val conte
                 it[fontKey] ?: 0,
                 it[sizeKey] ?: 100,
                 it[paletteKey] ?: 0,
+                it[leadingKey] ?: 130,
             )
         }
 
@@ -99,6 +102,7 @@ class Repository @Inject constructor(@param:ApplicationContext private val conte
             it[fontKey] = value.font
             it[sizeKey] = value.size
             it[paletteKey] = value.palette
+            it[leadingKey] = value.leading
         }
     }
 
@@ -187,7 +191,7 @@ class Repository @Inject constructor(@param:ApplicationContext private val conte
     suspend fun record(id: String, locator: String, fraction: Double) {
         db.withTransaction {
             val previous = shelf.get(id) ?: return@withTransaction
-            if (previous.locator != locator) {
+            if (previous.locator != locator || previous.fraction != fraction) {
                 shelf.moved(
                     id,
                     locator,

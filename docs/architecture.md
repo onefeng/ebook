@@ -56,9 +56,11 @@ API 和 worker 运行在不同进程中，共用 [后端代码](../backend/src/e
 
 ## Android 离线阅读与同步
 
-[Android 源码](../android-app/app/src/main/java/lan/ebook/) 使用 Compose 展示书架、详情和设置，阅读页嵌入 Readium Navigator。DataStore 保存连接参数和阅读偏好，Room 保存书目、下载状态和进度。
+[Android 源码](../android-app/app/src/main/java/lan/ebook/) 使用 Compose 展示书架、详情和设置。DataStore 保存连接参数和阅读偏好，Room 保存书目、下载状态和进度。
+
+阅读页会检查已下载的 EPUB。对于本项目用 Calibre 转换的纯文本小说，[章节索引](../android-app/app/src/main/java/lan/ebook/Novel.kt) 从正文段落识别卷、章和序言，保留原始文件顺序和重复章号。[分页器](../android-app/app/src/main/java/lan/ebook/Pages.kt) 使用 Android StaticLayout 按屏幕尺寸、字体、字号和行距分页。已下载的书无需重新转换。含复杂版式的 EPUB、正文 HTML 超过 24 MiB 的文件及 PDF 使用 Readium Navigator。
 
 - **下载**。Repository 将文件写入应用私有目录的临时文件，续传使用 Range 和 If-Range。大小和 SHA-256 都匹配后才标记为已下载。
-- **定位**。阅读器保存完整的 Readium Locator，便于切换字体和字号后恢复位置。书架使用总进度显示百分比。
+- **定位**。小说按全书字符偏移计算进度，在 Locator 的 `locations.textOffset` 中保存页首位置，同时保留原资源路径和资源内进度。首次打开旧版记录时，按原资源内进度估算位置。普通 EPUB 和 PDF 使用 Readium Locator。
 - **同步**。位置变化先写 Room，4 秒内没有新变化时由 WorkManager 尝试同步。离开阅读页或应用进入后台时立即调度，网络不可用时等待重试。
 - **冲突**。客户端先读取服务端进度，仅在本地记录较新时上传，时间相同采用服务端版本。旧请求返回时不能清除新修改的待同步标记。设备时钟偏差会影响比较，读取和写入之间的并发更新仍以服务端最后成功写入为准。

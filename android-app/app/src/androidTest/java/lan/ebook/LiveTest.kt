@@ -12,6 +12,11 @@ import org.readium.r2.navigator.VisualNavigator
 class LiveTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    private fun showTools() {
+        ui.onNodeWithTag("reader").performTouchInput { click() }
+        ui.waitUntil(4000) { ui.onAllNodesWithText("下页").fetchSemanticsNodes().isNotEmpty() }
+    }
+
     @Test
     fun offline() {
         Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("offline") == "true")
@@ -22,12 +27,13 @@ class LiveTest {
             Assert.assertTrue(b.downloaded)
             Assert.assertNotNull(b.locator)
             ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(b.title))
-            ui.onNodeWithText(b.title).performClick()
+            ui.onAllNodesWithText(b.title).onLast().performClick()
             ui.onNodeWithText("继续阅读").performClick()
             ui.waitUntil(10000) {
                 ui.activity.supportFragmentManager.findFragmentByTag("reader") is VisualNavigator
             }
             Thread.sleep(1300)
+            showTools()
             ui.onNodeWithText("下页").performClick()
             Thread.sleep(1000)
             ui.onNodeWithText("返回").performClick()
@@ -70,21 +76,25 @@ class LiveTest {
         }
         for (book in volumes) {
             ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(book.title))
-            ui.onNodeWithText(book.title).performClick()
+            ui.onAllNodesWithText(book.title).onLast().performClick()
             ui.waitUntil(5000) {
                 ui.onAllNodesWithText("阅读", substring = true).fetchSemanticsNodes().isNotEmpty()
             }
             ui.onNodeWithText(if (book.locator == null) "开始阅读" else "继续阅读").performClick()
-            ui.waitUntil(15000) {
-                ui.activity.supportFragmentManager.findFragmentByTag("reader") is VisualNavigator
-            }
+            if (!book.title.endsWith("txt"))
+                ui.waitUntil(15000) {
+                    ui.activity.supportFragmentManager.findFragmentByTag("reader") is
+                        VisualNavigator
+                }
             Thread.sleep(1800)
+            showTools()
             if (book.format == "pdf") ui.onNodeWithText("排版").assertDoesNotExist()
             else {
                 ui.onNodeWithText("排版").performClick()
                 ui.onNodeWithText("护眼").performClick()
                 ui.onNodeWithText("衬线").performClick()
                 ui.onNodeWithText("完成").performClick()
+                showTools()
             }
             ui.onNodeWithText("下页").performClick()
             Thread.sleep(900)
