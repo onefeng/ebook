@@ -1,0 +1,20 @@
+<small>待处理 {{ queued }} · 最近心跳 {{ heartbeat.seen_at.strftime('%Y-%m-%d %H:%M:%S UTC') if heartbeat else '尚未连接' }}</small>
+{% for b in books %}
+<article>
+<div class="row"><strong>{{ b.title }}</strong>{{ b.author or '佚名' }} · {{ b.source_format|upper }}
+<span>{{ {"ready":"可阅读","failed":"失败","pending":"排队中","processing":"处理中"}[b.status] }}</span></div>
+{% if b.error_message %}
+<form action="/admin/{{ b.id }}/retry" method="post">
+<input type="hidden" name="csrf" value="{{ csrf }}">{{ b.error_message }} <button>重试</button></form>
+{% endif %}
+<details><summary>编辑与删除</summary>
+<form method="post" action="/admin/{{ b.id }}/edit">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label>书名<input name="title" value="{{ b.title }}" required></label>
+<label>作者<input name="author" value="{{ b.author or '' }}"></label>
+<label>简介<textarea name="description">{{ b.description or '' }}</textarea></label>
+<button>保存</button></form>
+<form method="post" action="/admin/{{ b.id }}/delete" onsubmit="return confirm('确认删除这本书和阅读进度？')">
+<input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger">删除图书</button></form>
+</details></article>
+{% else %}<p>暂无图书</p>{% endfor %}

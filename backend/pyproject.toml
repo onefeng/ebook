@@ -1,0 +1,25 @@
+[project]
+name = "ebook"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+  "fastapi", "uvicorn", "pydantic-settings", "sqlalchemy[asyncio]>=2",
+  "psycopg[binary]>=3", "alembic", "jinja2", "itsdangerous", "python-multipart",
+  "argon2-cffi", "pillow", "defusedxml", "charset-normalizer", "pypdf"
+]
+
+[project.scripts]
+ebook-api = "ebook.main:run"
+ebook-admin = "ebook.core.security:cli"
+ebook-worker = "ebook.worker.main:run"
+
+[dependency-groups]
+dev = ["ruff", "ty", "pytest", "pytest-asyncio", "httpx"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.12"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

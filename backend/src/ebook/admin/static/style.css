@@ -1,0 +1,17 @@
+body{background:#f6f5f0;color:#203a35;font:16px/1.6 system-ui;margin:0}
+main{width:min(94%,990px);margin:4vh auto}
+h1,strong{font-family:serif}header,.row,nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+article,.upload,.login{background:white;border:1px solid #dedfd8;padding:22px;border-radius:12px;margin:14px 0}
+.login{max-width:330px;margin:14vh auto;display:grid;gap:16px}
+.upload{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;align-items:end}
+input,textarea,button{box-sizing:border-box;font:inherit;border:1px solid #bccac4;border-radius:7px;padding:8px}
+input,textarea{width:100%;display:block}
+button,a,summary{cursor:pointer}
+button,[aria-current]{background:#166358;color:white;border:0;padding:9px 16px}
+nav{margin:30px 0 12px}
+a,summary,.plain,small{color:#466460;text-decoration:none;border-radius:7px}
+.plain{background:transparent}
+.danger{background:#96392e}
+strong{font-size:21px;overflow-wrap:anywhere}
+details,details button,label{display:block;margin-top:12px}
