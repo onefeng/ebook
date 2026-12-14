@@ -48,7 +48,7 @@ class LibraryModel @Inject constructor(val repository: Repository) : ViewModel()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HttpException) {
-                message = if (e.code() == 401) "请检查阅读令牌" else "请求失败（${e.code()}）"
+                message = e.explanation()
             } catch (_: Exception) {
                 message = "连接或文件处理失败，可继续阅读已下载的图书"
             } finally {

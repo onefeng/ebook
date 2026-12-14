@@ -88,3 +88,26 @@ async def test_bad_image(auth):
     )
     assert result.status_code == 422
     assert (await auth.get("/api/v1/admin/jobs")).json() == []
+
+
+async def test_rate_limits(client):
+    import re
+
+    page = await client.get("/admin/")
+    csrf = re.findall('name="csrf" value="([^"]+)"', page.text)[0]
+    for i in range(6):
+        result = await client.post(
+            "/admin/login",
+            data={"username": "admin", "password": "wrong", "csrf": csrf},
+        )
+        assert result.status_code == (401 if i < 5 else 429)
+
+
+async def test_upload_limit(auth):
+    for i in range(21):
+        response = await auth.post(
+            "/api/v1/admin/books",
+            files={"book_file": ("bad.exe", b"bad")},
+            data={"title": "test"},
+        )
+        assert response.status_code == (422 if i < 20 else 429)

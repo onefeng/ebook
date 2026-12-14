@@ -1,0 +1,24 @@
+[Unit]
+Description=Ebook %i
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=ebook
+Group=ebook
+WorkingDirectory=/opt/ebook/backend
+EnvironmentFile=/etc/ebook.env
+Environment=HOME=/var/lib/ebook
+ExecStart=/opt/ebook/backend/.venv/bin/ebook-%i
+Restart=on-failure
+RestartSec=5
+StateDirectory=ebook
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/ebook
+
+[Install]
+WantedBy=multi-user.target

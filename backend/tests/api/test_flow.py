@@ -182,3 +182,73 @@ async def test_calibre(auth, encoding):
         assert any(
             "中文正文".encode() in z.read(n) for n in z.namelist() if n.endswith("html")
         )
+
+
+@pytest.mark.skipif(not shutil.which("ebook-convert"), reason="requires Calibre")
+@pytest.mark.parametrize("ext", ["docx", "mobi", "azw3"])
+async def test_extended_formats(auth, tmp_path, ext):
+    import subprocess
+
+    from ebook.worker.converters import archive
+
+    source = tmp_path / "source.html"
+    Image.new("RGB", (120, 140), "red").save(tmp_path / "picture.png")
+    source.write_text(
+        '<html><head><meta charset="utf-8"><title>原名</title></head><body><h1>第一章</h1><p>中文正文</p><img src="picture.png"><h1>第二章</h1><p>第二章内容</p></body></html>',
+        encoding="utf-8",
+    )
+    original = tmp_path / ("source." + ext)
+    await asyncio.to_thread(
+        subprocess.run,
+        [
+            "ebook-convert",
+            str(source),
+            str(original),
+            "--input-encoding",
+            "utf-8",
+            "--level1-toc",
+            "//h:h1",
+        ],
+        check=True,
+        timeout=60,
+    )
+    with original.open("rb") as f:
+        response = await auth.post(
+            admin, data={"title": "指定书名"}, files={"book_file": f}
+        )
+    assert response.status_code == 202, response.text
+    assert await once()
+    book = (await auth.get(books)).json()[0]
+    assert book["title"] == "指定书名"
+    converted = tmp_path / "reading.epub"
+    converted.write_bytes((await auth.get(book["download_url"])).content)
+    archive(converted)
+    with zipfile.ZipFile(converted) as z:
+        body = b"".join(z.read(n) for n in z.namelist() if n.endswith("html"))
+        assert "中文正文".encode() in body
+        assert "第二章".encode() in body
+        if ext == "docx":
+            assert b"<img" in body
+        else:
+            assert any(
+                n.endswith(".ncx") and "第一章".encode() in z.read(n)
+                for n in z.namelist()
+            )
+
+
+@pytest.mark.parametrize("ext", ["docx", "mobi", "azw3", "pdf"])
+async def test_damaged_source(auth, ext, monkeypatch):
+    from ebook.worker import converters
+
+    async def broken(*args):
+        raise converters.ConversionError("转换失败")
+
+    monkeypatch.setattr(converters, "execute", broken)
+    header = {"docx": b"PK\x03\x04", "pdf": b"%PDF-"}.get(ext, b"x" * 60 + b"BOOKMOBI")
+    response = await auth.post(
+        admin, data={"title": "损坏图书"}, files={"book_file": ("bad." + ext, header)}
+    )
+    assert response.status_code == 202, response.text
+    assert await once()
+    assert (await auth.get(books)).json() == []
+    assert (await auth.get("/api/v1/admin/jobs")).json()[0]["last_error"]

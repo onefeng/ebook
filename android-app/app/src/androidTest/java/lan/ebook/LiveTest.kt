@@ -48,7 +48,24 @@ class LiveTest {
             repo.refresh()
             repo.books.first().also { items ->
                 Assert.assertEquals(6, items.size)
-                items.forEach { repo.download(it) }
+                val previous = items.associate { it.id to it.locator }
+                repo.clear()
+                Assert.assertTrue(
+                    repo.books.first().all { !it.downloaded && previous[it.id] == it.locator }
+                )
+                for (b in items) {
+                    val f = repo.file(b)
+                    f.parentFile!!.mkdirs()
+                    val bytes =
+                        connect(address, token)
+                            .download(b.id, "bytes=0-2047", null)
+                            .body()!!
+                            .bytes()
+                    java.io.File(f.path + ".part").writeBytes(bytes)
+                    Assert.assertFalse(f.exists())
+                    repo.download(b)
+                    Assert.assertEquals(b.sha, sha256(f))
+                }
             }
         }
         for (book in volumes) {

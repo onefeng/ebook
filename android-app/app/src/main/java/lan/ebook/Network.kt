@@ -56,9 +56,9 @@ interface Books {
 private val http = OkHttpClient.Builder().followRedirects(false).build()
 val codec = Json { ignoreUnknownKeys = true }
 
-fun connect(address: String, token: String): Books {
+fun connect(address: String, token: String, base: OkHttpClient = http): Books {
     val client =
-        http
+        base
             .newBuilder()
             .addInterceptor { chain ->
                 chain.proceed(
@@ -76,3 +76,11 @@ fun connect(address: String, token: String): Books {
 
 suspend fun Books.progress(id: String): Position? =
     rawProgress(id).use { codec.decodeFromString<Position?>(it.string()) }
+
+@Serializable data class Failure(val code: String, val detail: String, val request_id: String)
+
+fun retrofit2.HttpException.explanation(): String {
+    val body = response()?.errorBody()?.string()
+    val failure = body?.let { runCatching { codec.decodeFromString<Failure>(it) }.getOrNull() }
+    return failure?.detail ?: if (code() == 401) "请检查阅读令牌" else "请求失败（${code()}）"
+}

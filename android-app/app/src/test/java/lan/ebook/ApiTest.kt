@@ -53,4 +53,28 @@ class ApiTest {
         assertEquals(local, merge(item, local, "server"))
         assertEquals(old, merge(item, local.copy(modified = old.modified), "server"))
     }
+
+    @Test
+    fun serverChangeAndTimeout() = runTest {
+        MockWebServer().use { server ->
+            server.start()
+            val client =
+                okhttp3.OkHttpClient.Builder()
+                    .readTimeout(250, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    .build()
+            val api = connect(server.url("/second/").toString(), "new", client)
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(404)
+                    .setBody("""{"code":"NOT_FOUND","detail":"无图书","request_id":"r"}""")
+            )
+            val failure = runCatching { api.detail("missing") }.exceptionOrNull() as HttpException
+            assertEquals("无图书", failure.explanation())
+            assertEquals("/second/api/v1/books/missing", server.takeRequest().path)
+            server.enqueue(
+                MockResponse().setBody("[]").setBodyDelay(1, java.util.concurrent.TimeUnit.SECONDS)
+            )
+            assertTrue(runCatching { api.list(0) }.exceptionOrNull() is java.io.IOException)
+        }
+    }
 }

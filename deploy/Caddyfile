@@ -1,0 +1,7 @@
+books.home.arpa {
+    tls internal
+    request_body {
+        max_size 210MB
+    }
+    reverse_proxy 127.0.0.1:8000
+}
