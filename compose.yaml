@@ -15,7 +15,7 @@ x-backend: &backend
     EBOOK_CONVERSION_TIMEOUT_SECONDS: ${EBOOK_CONVERSION_TIMEOUT_SECONDS:-300}
     EBOOK_LOG_LEVEL: ${EBOOK_LOG_LEVEL:-INFO}
   volumes:
-    - library:/data
+    - ./data/ebook:/data
   security_opt:
     - no-new-privileges:true
   init: true
@@ -37,7 +37,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       EBOOK_DB_PASSWORD: ${EBOOK_DB_PASSWORD:?Set EBOOK_DB_PASSWORD in .env}
     volumes:
-      - postgres:/var/lib/postgresql
+      - ./data/postgres:/var/lib/postgresql
       - ./deploy/init-db.sql:/docker-entrypoint-initdb.d/10-ebook.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "ebook"]
@@ -60,7 +60,7 @@ services:
       network: ${EBOOK_BUILD_NETWORK:-default}
       target: base
     ports:
-      - "${EBOOK_BIND_IP:-127.0.0.1}:${EBOOK_PORT:-8000}:8000"
+      - "${EBOOK_PORT:-8000}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=4)"]
       interval: 15s
