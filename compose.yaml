@@ -57,7 +57,6 @@ services:
     <<: [*backend, *running]
     build:
       context: ./backend
-      network: ${EBOOK_BUILD_NETWORK:-default}
       target: base
     ports:
       - "${EBOOK_PORT:-8000}:8000"
@@ -73,7 +72,6 @@ services:
     image: ebook-worker:local
     build:
       context: ./backend
-      network: ${EBOOK_BUILD_NETWORK:-default}
       target: worker
     stop_grace_period: 40s
     healthcheck:
@@ -91,7 +89,3 @@ services:
       timeout: 6s
       start_period: 15s
       retries: 3
-
-volumes:
-  postgres:
-  library:
