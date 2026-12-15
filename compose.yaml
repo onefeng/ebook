@@ -1,0 +1,97 @@
+name: ebook
+
+x-backend: &backend
+  image: ebook-api:local
+  environment:
+    EBOOK_ENV: ${EBOOK_ENV:-development}
+    EBOOK_DATABASE_URL: postgresql+psycopg://ebook:${EBOOK_DB_PASSWORD:?Set EBOOK_DB_PASSWORD in .env}@db:5432/ebook
+    EBOOK_SESSION_SECRET: ${EBOOK_SESSION_SECRET:?Set EBOOK_SESSION_SECRET in .env}
+    EBOOK_READER_API_TOKEN: ${EBOOK_READER_API_TOKEN:?Set EBOOK_READER_API_TOKEN in .env}
+    EBOOK_DATA_DIR: /data
+    EBOOK_HOST: 0.0.0.0
+    EBOOK_PORT: "8000"
+    EBOOK_ALLOWED_HOSTS: 127.0.0.1,localhost,${EBOOK_ALLOWED_HOSTS:-10.0.2.2}
+    EBOOK_MAX_UPLOAD_MB: ${EBOOK_MAX_UPLOAD_MB:-200}
+    EBOOK_CONVERSION_TIMEOUT_SECONDS: ${EBOOK_CONVERSION_TIMEOUT_SECONDS:-300}
+    EBOOK_LOG_LEVEL: ${EBOOK_LOG_LEVEL:-INFO}
+  volumes:
+    - library:/data
+  security_opt:
+    - no-new-privileges:true
+  init: true
+
+x-running: &running
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ebook
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      EBOOK_DB_PASSWORD: ${EBOOK_DB_PASSWORD:?Set EBOOK_DB_PASSWORD in .env}
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./deploy/init-db.sql:/docker-entrypoint-initdb.d/10-ebook.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "ebook"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  migrate:
+    <<: *backend
+    pull_policy: never
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: [*backend, *running]
+    build:
+      context: ./backend
+      network: ${EBOOK_BUILD_NETWORK:-default}
+      target: base
+    ports:
+      - "${EBOOK_BIND_IP:-127.0.0.1}:${EBOOK_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  worker:
+    <<: [*backend, *running]
+    image: ebook-worker:local
+    build:
+      context: ./backend
+      network: ${EBOOK_BUILD_NETWORK:-default}
+      target: worker
+    stop_grace_period: 40s
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import os, psycopg
+          url = os.environ["EBOOK_DATABASE_URL"].replace("+psycopg", "")
+          with psycopg.connect(url, connect_timeout=3) as db:
+              row = db.execute("SELECT 1 FROM worker_heartbeat WHERE name='conversion' AND seen_at > now() - interval '40 seconds'").fetchone()
+              raise SystemExit(0 if row else 1)
+      interval: 20s
+      timeout: 6s
+      start_period: 15s
+      retries: 3
+
+volumes:
+  postgres:
+  library:

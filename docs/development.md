@@ -45,9 +45,38 @@ uv run ebook-meta --version
 
 如果导入 TXT 时提示找不到 `ebook-convert`，修正 PATH 后重启 `uv run ebook-worker`。已标记失败的图书可在管理页点击“重试”，无需重新上传。用 systemd 运行时请按[部署说明](deployment.md)检查服务账号的环境。
 
-## 本地配置
+## 本地运行后端
 
-按 [快速上手](../README.md) 启动后端。完整变量见 [配置示例](../backend/.env.example)。修改配置后重启 API 和 worker。
+准备 Python 3.14+、uv 和 PostgreSQL，创建空数据库并授予应用账号建表权限。
+
+在运行 worker 的机器上[安装并验证 Calibre](#calibre)。它负责电子书格式转换和封面提取，`uv sync` 不会安装它。
+
+### 1. 初始化后端
+
+```bash
+cd backend
+uv sync --locked
+cp -n .env.example .env
+uv run python -c "import secrets; print(secrets.token_hex(32)); print(secrets.token_hex(32))"
+```
+
+编辑 `backend/.env`，填写数据库连接 `EBOOK_DATABASE_URL`，把生成的两行随机值分别填入 `EBOOK_SESSION_SECRET` 和 `EBOOK_READER_API_TOKEN`。使用模拟器时，在 `EBOOK_ALLOWED_HOSTS` 中追加 `,10.0.2.2`。
+
+### 2. 启动服务
+
+在当前终端执行迁移、首次创建管理员并启动 API。
+
+```bash
+uv run alembic upgrade head
+uv run ebook-admin create
+uv run ebook-api
+```
+
+另开终端，进入 `backend/`，运行 `uv run ebook-worker`。日常启动只需运行 API 和 worker。
+
+### 网络与配置
+
+完整变量见 [配置示例](../backend/.env.example)。修改配置后重启 API 和 worker。
 
 | 场景 | 配置 |
 | --- | --- |
