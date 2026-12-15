@@ -4,7 +4,7 @@ x-backend: &backend
   image: ebook-api:local
   environment:
     EBOOK_ENV: ${EBOOK_ENV:-development}
-    EBOOK_DATABASE_URL: postgresql+psycopg://ebook:${EBOOK_DB_PASSWORD:?Set EBOOK_DB_PASSWORD in .env}@db:5432/ebook
+    EBOOK_DATABASE_URL: postgresql+psycopg://ebook:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/ebook
     EBOOK_SESSION_SECRET: ${EBOOK_SESSION_SECRET:?Set EBOOK_SESSION_SECRET in .env}
     EBOOK_READER_API_TOKEN: ${EBOOK_READER_API_TOKEN:?Set EBOOK_READER_API_TOKEN in .env}
     EBOOK_DATA_DIR: /data
@@ -36,13 +36,12 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: ebook
+      POSTGRES_USER: ebook
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      EBOOK_DB_PASSWORD: ${EBOOK_DB_PASSWORD:?Set EBOOK_DB_PASSWORD in .env}
     volumes:
       - ./data/postgres:/var/lib/postgresql
-      - ./deploy/init-db.sql:/docker-entrypoint-initdb.d/10-ebook.sql:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "ebook"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ebook", "-d", "ebook"]
       interval: 5s
       timeout: 4s
       retries: 12
