@@ -65,7 +65,7 @@ async def test_stale_lease(auth, monkeypatch):
     await auth.post(
         "/api/v1/admin/books",
         data={"title": "test"},
-        files={"book_file": ("book.txt", b"hello")},
+        files={"book_file": ("book.mobi", b"x" * 60 + b"BOOKMOBI")},
     )
     pair = await claim()
     assert pair

@@ -48,7 +48,7 @@ API 和 worker 运行在不同进程中，共用 [后端代码](../backend/src/e
 | 上传格式 | 处理方式 | Android 阅读器 |
 | --- | --- | --- |
 | EPUB | 校验归档和阅读顺序，保留原件 | Readium EPUB |
-| TXT | 按 UTF-8 或 GB18030 解码，统一为 UTF-8 后转换 | Readium EPUB |
+| TXT | 按 UTF-8 或 GB18030 解码，直接生成带目录的 EPUB，跳过封面提取 | 小说分页器或 Readium EPUB |
 | MOBI、AZW3、DOCX | Calibre 转为 EPUB，DOCX 先校验归档 | Readium EPUB |
 | PDF | 校验后保留原件 | Readium PDF，支持缩放和翻页 |
 
@@ -58,7 +58,7 @@ API 和 worker 运行在不同进程中，共用 [后端代码](../backend/src/e
 
 [Android 源码](../android-app/app/src/main/java/lan/ebook/) 使用 Compose 展示书架、详情和设置。DataStore 保存连接参数和阅读偏好，Room 保存书目、下载状态和进度。
 
-阅读页会检查已下载的 EPUB。对于本项目用 Calibre 转换的纯文本小说，[章节索引](../android-app/app/src/main/java/lan/ebook/Novel.kt) 从正文段落识别卷、章和序言，保留原始文件顺序和重复章号。[分页器](../android-app/app/src/main/java/lan/ebook/Pages.kt) 使用 Android StaticLayout 按屏幕尺寸、字体、字号和行距分页。已下载的书无需重新转换。含复杂版式的 EPUB、正文 HTML 超过 24 MiB 的文件及 PDF 使用 Readium Navigator。
+阅读页会检查已下载的 EPUB。对于本项目生成的纯文本小说，[章节索引](../android-app/app/src/main/java/lan/ebook/Novel.kt) 从正文段落识别卷、章和序言，保留原始文件顺序和重复章号。[分页器](../android-app/app/src/main/java/lan/ebook/Pages.kt) 使用 Android StaticLayout 按屏幕尺寸、字体、字号和行距分页。已下载的书无需重新转换。含复杂版式的 EPUB、正文 HTML 超过 24 MiB 的文件及 PDF 使用 Readium Navigator。
 
 - **下载**。Repository 将文件写入应用私有目录的临时文件，续传使用 Range 和 If-Range。大小和 SHA-256 都匹配后才标记为已下载。
 - **定位**。小说按全书字符偏移计算进度，在 Locator 的 `locations.textOffset` 中保存页首位置，同时保留原资源路径和资源内进度。首次打开旧版记录时，按原资源内进度估算位置。普通 EPUB 和 PDF 使用 Readium Locator。

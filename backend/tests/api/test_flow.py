@@ -166,9 +166,9 @@ async def test_web(auth):
     assert (await c.get("/api/v1/admin/jobs")).status_code == 401
 
 
-@pytest.mark.skipif(not shutil.which("ebook-convert"), reason="requires Calibre")
-@pytest.mark.parametrize("encoding", ["utf-8", "gb18030"])
-async def test_calibre(auth, encoding):
+@pytest.mark.parametrize("encoding", ["utf-8-sig", "utf-8", "gb18030"])
+async def test_txt_without_calibre(auth, encoding, monkeypatch):
+    monkeypatch.setenv("PATH", "")
     c = auth
     r = await c.post(
         admin,
@@ -176,6 +176,7 @@ async def test_calibre(auth, encoding):
         data={"title": "一本书"},
     )
     assert await once()
+    assert not await once()
     data = await c.get(books + "/" + r.json()["id"] + "/download")
     assert data.status_code == 200, (await c.get("/api/v1/admin/jobs")).text
     with zipfile.ZipFile(io.BytesIO(data.content)) as z:

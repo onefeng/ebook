@@ -4,7 +4,7 @@
 
 ## Calibre
 
-Calibre 是一套电子书管理工具。worker 调用 `ebook-convert` 将 TXT、MOBI、AZW3 和 DOCX 转成 EPUB，调用 `ebook-meta` 尝试提取封面。无需打开图形界面，Android 端也无需安装。
+Calibre 是一套电子书管理工具。worker 调用 `ebook-convert` 将 MOBI、AZW3 和 DOCX 转成 EPUB，调用 `ebook-meta` 尝试提取封面。无需打开图形界面，Android 端也无需安装。
 
 ### 本地安装
 
@@ -43,7 +43,7 @@ uv run ebook-convert --version
 uv run ebook-meta --version
 ```
 
-如果导入 TXT 时提示找不到 `ebook-convert`，修正 PATH 后重启 `uv run ebook-worker`。已标记失败的图书可在管理页点击“重试”，无需重新上传。用 systemd 运行时请按[部署说明](deployment.md)检查服务账号的环境。
+如果导入 MOBI 等格式时提示找不到 `ebook-convert`，修正 PATH 后重启 `uv run ebook-worker`。已标记失败的图书可在管理页点击“重试”，无需重新上传。用 systemd 运行时请按[部署说明](deployment.md)检查服务账号的环境。
 
 ## 本地运行后端
 

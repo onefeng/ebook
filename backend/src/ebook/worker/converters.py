@@ -1,7 +1,6 @@
 import asyncio
 import hashlib
 import os
-import shutil
 import signal
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -11,6 +10,7 @@ from pypdf import PdfReader
 
 from ebook.core.config import settings
 from ebook.storage import MIMES, path, webp
+from ebook.worker.text_epub import write_epub
 
 
 class ConversionError(Exception):
@@ -53,25 +53,6 @@ def archive(file: Path, docx=False):
         root = xml("META-INF/container.xml").find(".//{*}rootfile")
         if root is None or xml(root.attrib["full-path"]).find(".//{*}itemref") is None:
             raise ConversionError("EPUB 缺少阅读顺序")
-
-
-def prepare(src, work, ext):
-    if ext == "docx":
-        archive(src, True)
-    if ext == "txt":
-        target = work / "text.txt"
-        for encoding in ("utf-8-sig", "gb18030"):
-            try:
-                with (
-                    src.open(encoding=encoding) as f,
-                    target.open("w", encoding="utf-8") as out,
-                ):
-                    shutil.copyfileobj(f, out)
-                return target
-            except UnicodeError:
-                continue
-        raise ConversionError("无法识别文本编码")
-    return src
 
 
 def inspect_file(file: Path, fmt):
@@ -118,10 +99,16 @@ async def convert(book, work):
     fmt = "pdf" if ext == "pdf" else "epub"
     file = src
     if ext not in ("pdf", "epub"):
-        prepared = await asyncio.to_thread(prepare, src, work, ext)
         file = work / "reading.epub"
-        options = ["--input-encoding", "utf-8"] if ext == "txt" else []
-        await execute("ebook-convert", prepared, file, "--title", book.title, *options)
+        if ext == "txt":
+            try:
+                await asyncio.to_thread(write_epub, src, file, book)
+            except UnicodeDecodeError as exc:
+                raise ConversionError("无法识别文本编码") from exc
+        else:
+            if ext == "docx":
+                await asyncio.to_thread(archive, src, True)
+            await execute("ebook-convert", src, file, "--title", book.title)
     digest = await asyncio.to_thread(inspect_file, file, fmt)
     return file, {
         "reading_format": fmt,

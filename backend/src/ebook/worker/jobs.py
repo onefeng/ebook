@@ -3,6 +3,7 @@ import logging
 import tempfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from time import monotonic
 
 from sqlalchemy import and_, or_, select
 
@@ -89,7 +90,7 @@ async def finish(job, output=None, values=None, error=None):
             setattr(book, key, value)
         if current.job_type == "convert":
             book.status = "ready"
-            if not book.cover_path:
+            if not book.cover_path and book.source_format != "txt":
                 db.add(Job(book_id=book.id, job_type="extract_cover"))
         current.status = "succeeded"
         current.finished_at = now
@@ -101,7 +102,17 @@ async def once():
     if not pair:
         return False
     job, book = pair
-    log.info("processing %s job_id=%s book_id=%s", job.job_type, job.id, book.id)
+    start = monotonic()
+    wait_ms = round((datetime.now(UTC) - job.available_at).total_seconds() * 1000)
+    log.info(
+        "processing %s format=%s job_id=%s book_id=%s attempt=%s queue_ms=%s",
+        job.job_type,
+        book.source_format,
+        job.id,
+        book.id,
+        job.attempts,
+        max(0, wait_ms),
+    )
     try:
         if job.job_type == "cleanup":
             await asyncio.to_thread(storage.remove, book.id)
@@ -132,4 +143,6 @@ async def once():
             reason,
         )
         await finish(job, error=reason)
+    finally:
+        log.info("job_id=%s elapsed_ms=%d", job.id, round((monotonic() - start) * 1000))
     return True
