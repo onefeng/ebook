@@ -27,6 +27,8 @@ x-running: &running
       condition: service_healthy
     migrate:
       condition: service_completed_successfully
+    storage-init:
+      condition: service_completed_successfully
 
 services:
   db:
@@ -45,10 +47,25 @@ services:
       timeout: 4s
       retries: 12
 
+  storage-init:
+    image: ebook-api:local
+    pull_policy: never
+    user: "0:0"
+    volumes:
+      - ./data/ebook:/data
+    network_mode: none
+    command:
+      - sh
+      - -ec
+      - |
+        if [ "$$(stat -c %u /data)" = 0 ] && [ -z "$$(ls -A /data)" ]; then
+          chown ebook:ebook /data
+        fi
+
   migrate:
     <<: *backend
     pull_policy: never
-    command: ["alembic", "upgrade", "head"]
+    command: ["alembic", "-c", "/app/alembic.ini", "upgrade", "head"]
     depends_on:
       db:
         condition: service_healthy

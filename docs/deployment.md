@@ -9,6 +9,7 @@
 | 服务 | 功能 |
 | --- | --- |
 | db | PostgreSQL 18，首次创建空卷时初始化数据库与应用账号，只在 Compose 网络中提供服务 |
+| storage-init | 仅当书籍目录为空且归 root 所有时将其交给应用账号，不递归修改已有文件 |
 | migrate | 等待数据库就绪后执行 Alembic 迁移，正常结束时状态为 Exited (0) |
 | api | 提供管理页与阅读接口，就绪检查包含数据库连接和文件读写 |
 | worker | 处理图书任务，健康检查读取数据库中的心跳时间 |
@@ -36,7 +37,18 @@ docker compose up -d --wait
 
 升级代码后先重新构建再启动。若 Linux 上构建容器无法解析域名而宿主机网络正常，可在本机 `.env` 中添加 `EBOOK_BUILD_NETWORK=host`。使用宿主机代理时可运行 `docker compose build --builder default --build-arg HTTP_PROXY --build-arg HTTPS_PROXY --build-arg http_proxy --build-arg https_proxy`。该设置只影响构建。
 
-数据库保存在 `postgres` 命名卷，书籍和封面保存在 API 与 worker 共享的 `library` 卷。镜像不包含已有书籍、账号、阅读进度或本机配置。重建容器保留这两个卷。**不要执行 `docker compose down -v`，它会删除持久卷。**
+数据库保存在宿主机 `./data/postgres`，书籍和封面保存在 API 与 worker 共享的 `./data/ebook`。NAS 上请确认 UID 10001 对书籍目录有读写权限。不要删除数据目录来重试迁移。
+
+若出现 `No 'script_location' key found`，检查镜像中的配置和迁移版本。修改 Dockerfile 后必须重新构建 API 镜像，迁移服务复用该镜像。
+
+```bash
+docker compose build api
+docker compose run --rm --no-deps migrate alembic -c /app/alembic.ini heads
+docker compose up -d
+docker compose ps -a
+```
+
+`migrate` 和 `storage-init` 均应退出并显示 `Exited (0)`。若仍失败，运行 `docker compose logs --tail=80 migrate storage-init` 查看具体原因。
 
 ## systemd 与 HTTPS
 

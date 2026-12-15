@@ -12,9 +12,10 @@ WORKDIR /app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 RUN useradd --uid 10001 --create-home ebook && install -d -o ebook -g ebook /data
 COPY --from=build /app/.venv /app/.venv
-COPY alembic.ini .
-COPY migrations ./migrations
+COPY --chmod=0644 alembic.ini /app/alembic.ini
+COPY --chown=ebook:ebook migrations /app/migrations
 USER ebook
+RUN alembic -c /app/alembic.ini heads > /tmp/heads && test -s /tmp/heads && rm /tmp/heads
 CMD ["ebook-api"]
 
 FROM base AS worker
