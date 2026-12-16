@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,6 +35,9 @@ private data class Page(
     val base: Int,
 )
 
+// Mirrors the heading grammar used while importing TXT books.
+private val displayHeading = Regex("""^(第[零〇一二两三四五六七八九十百千万廿0-9０-９]{1,12}[章节回卷部集篇])(?:[\s　：:]+(.*\S))?$""")
+
 private fun layoutPages(
     chunk: Chunk,
     width: Int,
@@ -42,15 +46,48 @@ private fun layoutPages(
     spacing: Float,
 ): List<Page> {
     val text = SpannableString(chunk.text.trimEnd('\n'))
-    if (!text.startsWith("　　")) {
-        val end = text.indexOf('\n').let { if (it < 0) text.length else it }
-        text.setSpan(RelativeSizeSpan(1.34f), 0, end, 0)
-        text.setSpan(StyleSpan(Typeface.BOLD), 0, end, 0)
-    }
-    // Extra breathing room after a paragraph without inserting synthetic blank lines.
+    val headingEnd =
+        if (text.startsWith("　　")) {
+            0
+        } else {
+            val lineEnd = text.indexOf('\n').let { if (it < 0) text.length else it }
+            val match = displayHeading.matchEntire(text.substring(0, lineEnd).trim())
+            if (match == null) {
+                text.setSpan(RelativeSizeSpan(1.22f), 0, lineEnd, 0)
+                text.setSpan(StyleSpan(Typeface.BOLD), 0, lineEnd, 0)
+                lineEnd
+            } else {
+                val labelEnd = match.groupValues[1].length
+                val titleRange = match.groups[2]?.range
+                val titleStart = titleRange?.first ?: 0
+                val titleEnd = (titleRange?.last ?: -1) + 1
+                if (titleStart < titleEnd) {
+                    // A quiet chapter label makes the actual chapter name stand out.
+                    text.setSpan(RelativeSizeSpan(0.80f), 0, labelEnd, 0)
+                    text.setSpan(RelativeSizeSpan(1.22f), titleStart, titleEnd, 0)
+                    text.setSpan(StyleSpan(Typeface.BOLD), titleStart, titleEnd, 0)
+                } else {
+                    val secondStart =
+                        if (lineEnd < text.length) lineEnd + 1 else lineEnd
+                    val secondEnd =
+                        text.indexOf('\n', secondStart).let { if (it < 0) text.length else it }
+                    if (secondStart < secondEnd) {
+                        text.setSpan(RelativeSizeSpan(0.80f), 0, labelEnd, 0)
+                        text.setSpan(RelativeSizeSpan(1.22f), secondStart, secondEnd, 0)
+                        text.setSpan(StyleSpan(Typeface.BOLD), secondStart, secondEnd, 0)
+                    } else {
+                        text.setSpan(RelativeSizeSpan(1.22f), 0, lineEnd, 0)
+                        text.setSpan(StyleSpan(Typeface.BOLD), 0, lineEnd, 0)
+                    }
+                }
+                minOf(lineEnd + 1, text.length)
+            }
+        }
+    // A clear gap after the chapter heading and smaller breathing room between paragraphs.
     val paragraphGap = LineHeightSpan { chars, _, end, _, _, metrics ->
         if (end > 0 && chars[end - 1] == '\n') {
-            val extra = (paint.textSize * 0.32f).toInt()
+            val scale = if (end <= headingEnd) 0.95f else 0.28f
+            val extra = (paint.textSize * scale).toInt()
             metrics.descent += extra
             metrics.bottom += extra
         }
@@ -100,6 +137,18 @@ fun NovelPages(
             }
         }
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    // The notch can report different left/right values; mirror the larger side so the
+    // text block stays visually centered without covering the camera cutout.
+    val cutout = WindowInsets.displayCutout
+    val cutoutSide =
+        with(density) {
+            maxOf(
+                    cutout.getLeft(density, layoutDirection),
+                    cutout.getRight(density, layoutDirection),
+                )
+                .toDp()
+        }
     val px = with(density) { (19 * prefs.size / 100f).sp.toPx() }
     val ink = prefs.ink.toArgb()
     var anchor by remember(novel) { mutableIntStateOf(novel.restore(book.locator, book.fraction)) }
@@ -107,7 +156,12 @@ fun NovelPages(
     val part = novel.chapterAt(anchor)
     val labels = remember(novel) { novel.chapters.map { it.label } }
     BoxWithConstraints(
-        Modifier.fillMaxSize().displayCutoutPadding().padding(horizontal = 22.dp, vertical = 26.dp)
+        Modifier.fillMaxSize().padding(
+            start = cutoutSide + 18.dp,
+            end = cutoutSide + 18.dp,
+            top = with(density) { cutout.getTop(density).toDp() } + 12.dp,
+            bottom = with(density) { cutout.getBottom(density).toDp() } + 16.dp,
+        )
     ) {
         val width = constraints.maxWidth
         val height = constraints.maxHeight
