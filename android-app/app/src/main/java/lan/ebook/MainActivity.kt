@@ -190,10 +190,14 @@ private fun Landscape(modifier: Modifier) {
 
 @Composable
 private fun ShelfScreen(vm: LibraryModel, books: List<Book>, nav: NavHostController) {
-    val latest = books.filter { it.downloaded && it.locator != null }.maxByOrNull { it.modified }
     var query by remember { mutableStateOf("") }
     val shown =
         books.filter { it.title.contains(query, true) || it.author.orEmpty().contains(query, true) }
+            .sortedWith(
+                compareByDescending<Book> { it.locator != null }
+                    .thenByDescending { if (it.locator != null) it.modified else Long.MIN_VALUE }
+                    .thenBy { it.title }
+            )
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 12.dp),
@@ -228,63 +232,6 @@ private fun ShelfScreen(vm: LibraryModel, books: List<Book>, nav: NavHostControl
             )
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
-            if (latest != null && query.isEmpty()) {
-                item("resume") {
-                    Box(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable {
-                            nav.navigate("read/" + latest.id)
-                        }
-                    ) {
-                        Landscape(Modifier.matchParentSize())
-                        Column(Modifier.padding(21.dp)) {
-                            Text(
-                                "最近阅读",
-                                color = Color(0xffd5e6db),
-                                fontSize = 12.sp,
-                                letterSpacing = 2.sp,
-                            )
-                            Text(
-                                latest.title,
-                                Modifier.fillMaxWidth(.77f).padding(top = 9.dp),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = Color.White,
-                                fontFamily = titleFont(),
-                                fontSize = 24.sp,
-                            )
-                            val chapter =
-                                remember(latest.locator) {
-                                    runCatching {
-                                            org.json.JSONObject(latest.locator!!).optString("title")
-                                        }
-                                        .getOrNull()
-                                }
-                            Row(
-                                Modifier.padding(top = 16.dp).fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    listOfNotNull(
-                                            chapter?.takeIf { it.isNotBlank() },
-                                            percent(latest.fraction),
-                                        )
-                                        .joinToString("  ·  "),
-                                    Modifier.weight(1f),
-                                    color = Color.White,
-                                    fontSize = 13.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    "继续阅读  ›",
-                                    color = Color(0xffffdfb6),
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
             item("section") {
                 Row(
                     Modifier.padding(top = 22.dp, bottom = 6.dp),
