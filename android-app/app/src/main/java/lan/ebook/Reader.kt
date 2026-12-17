@@ -368,7 +368,6 @@ fun Reader(
 
 @Composable
 private fun ReaderTools(c: ReaderControls, pdf: Boolean) {
-    var drag by remember { mutableStateOf<Float?>(null) }
     Column(Modifier.padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -378,15 +377,11 @@ private fun ReaderTools(c: ReaderControls, pdf: Boolean) {
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleMedium,
             )
-            Text(percent(drag?.toDouble() ?: c.progress), color = MaterialTheme.colorScheme.primary)
+            Text(percent(c.progress), color = MaterialTheme.colorScheme.primary)
         }
-        Slider(
-            value = drag ?: c.progress.toFloat(),
-            onValueChange = { drag = it },
-            onValueChangeFinished = {
-                drag?.let(c.seek)
-                drag = null
-            },
+        LinearProgressIndicator(
+            progress = { c.progress.toFloat() },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton({ c.turn(false) }) { Text("上页") }
